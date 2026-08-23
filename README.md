@@ -23,7 +23,7 @@ It has only been tested on Debian 13 with kernel `6.12.101+deb13-amd64` and
 BIOS `E510MAB.313`. Use it only if you have independently confirmed that
 calling `SLKB(0x80)` through `SLKB(0x83)` controls your keyboard correctly.
 
-## Install
+## Debian installation (DKMS)
 
 Install DKMS, a compiler, Make, and the headers for the running kernel first.
 On Debian:
@@ -56,6 +56,45 @@ certificate according to your distribution's Secure Boot documentation. On
 Debian, the locally generated certificate is commonly
 `/var/lib/dkms/mok.pub`.
 
+## NixOS installation
+
+DKMS is not used on NixOS. Clone the repository somewhere alongside your
+NixOS configuration; for example:
+
+```bash
+sudo git clone \
+  https://github.com/jefflikesbagels/asus-e510mab-kbd-backlight.git \
+  /etc/nixos/asus-e510mab-kbd-backlight
+```
+
+Import the included NixOS module and enable it in `configuration.nix`:
+
+```nix
+{
+  imports = [
+    ./hardware-configuration.nix
+    ./asus-e510mab-kbd-backlight/nixos-module.nix
+  ];
+
+  hardware.asusE510MabKeyboardBacklight.enable = true;
+}
+```
+
+Then build the new system generation and reboot:
+
+```bash
+sudo nixos-rebuild switch
+sudo reboot
+```
+
+The package is built against `config.boot.kernelPackages.kernel`, added to
+`boot.extraModulePackages`, and loaded through `boot.kernelModules`. It will
+therefore be rebuilt with the selected NixOS kernel.
+
+If NixOS is configured to enforce signed kernel modules under Secure Boot,
+the resulting module must be signed by a key trusted by that NixOS boot
+configuration. The Debian DKMS/MOK setup is not reused by the Nix derivation.
+
 ## Verify
 
 ```bash
@@ -67,7 +106,7 @@ echo 0 | sudo tee /sys/class/leds/asus::kbd_backlight/brightness
 `max_brightness` should report `3`. The backlight Fn key should cycle through
 all four states.
 
-## Remove
+## Remove from Debian
 
 ```bash
 sudo modprobe -r asus_kbd_backlight
@@ -75,6 +114,9 @@ sudo rm /etc/modules-load.d/asus-kbd-backlight.conf
 sudo dkms remove -m asus-kbd-backlight -v 0.1 --all
 sudo rm -r /usr/src/asus-kbd-backlight-0.1
 ```
+
+On NixOS, set `hardware.asusE510MabKeyboardBacklight.enable = false;` or remove
+the module import and option, then run `sudo nixos-rebuild switch` and reboot.
 
 ## License
 
