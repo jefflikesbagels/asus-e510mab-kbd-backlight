@@ -134,6 +134,13 @@ static int __init asus_kbd_backlight_init(void)
 	if (error)
 		return error;
 
+	/* The firmware leaves the backlight off after boot; default it to max. */
+	error = kbd_set(&kbd_led, kbd_led.max_brightness);
+	if (error) {
+		pr_err(DRIVER_NAME ": failed to set initial brightness to maximum\n");
+		goto unregister_led;
+	}
+
 	if (!first_ec) {
 		error = -ENODEV;
 		goto unregister_led;

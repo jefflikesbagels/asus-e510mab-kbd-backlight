@@ -12,6 +12,7 @@ This driver:
 
 - is restricted by DMI to `ASUSTeK COMPUTER INC.` / `E510MAB`;
 - registers `/sys/class/leds/asus::kbd_backlight` with levels 0 through 3;
+- sets the backlight to maximum brightness when the driver loads;
 - changes brightness only through `\_SB.PCI0.SBRG.EC0.SLKB` values
   `0x80` through `0x83`;
 - handles EC queries `0x0C` and `0x0D` so the Fn key cycles
