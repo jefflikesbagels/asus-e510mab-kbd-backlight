@@ -9,21 +9,26 @@ stdenv.mkDerivation {
   pname = "asus-kbd-backlight";
   version = "0.1";
 
-  src = lib.cleanSource ./.;
+  src = lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [
+      ./Makefile
+      ./asus_kbd_backlight.c
+    ];
+  };
 
   hardeningDisable = [ "pic" ];
   nativeBuildInputs = kernel.moduleBuildDependencies;
 
   makeFlags = kernelModuleMakeFlags ++ [
-    "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+    "-C"
+    "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+    "M=$(PWD)"
+    "INSTALL_MOD_PATH=$(out)"
   ];
 
-  installPhase = ''
-    runHook preInstall
-    install -Dm444 asus_kbd_backlight.ko \
-      "$out/lib/modules/${kernel.modDirVersion}/extra/asus_kbd_backlight.ko"
-    runHook postInstall
-  '';
+  buildFlags = [ "modules" ];
+  installTargets = [ "modules_install" ];
 
   meta = {
     description = "ASUS E510MAB keyboard-backlight ACPI workaround";

@@ -20,8 +20,9 @@ This driver:
 - does not expose raw EC access, modify firmware or SPI storage, or install a
   DSDT override.
 
-It has only been tested on Debian 13 with kernel `6.12.101+deb13-amd64` and
-BIOS `E510MAB.313`. Use it only if you have independently confirmed that
+Hardware testing was performed on Debian 13 with kernel `6.12.101+deb13-amd64`
+and BIOS `E510MAB.313`. The NixOS 26.11 build and module lookup were verified
+on x86_64 with Linux `6.18.67`. Use it only if you have independently confirmed that
 calling `SLKB(0x80)` through `SLKB(0x83)` controls your keyboard correctly.
 
 ## Debian installation (DKMS)
@@ -57,7 +58,7 @@ certificate according to your distribution's Secure Boot documentation. On
 Debian, the locally generated certificate is commonly
 `/var/lib/dkms/mok.pub`.
 
-## NixOS installation
+## NixOS 26.11 installation
 
 DKMS is not used on NixOS. Clone the repository somewhere alongside your
 NixOS configuration; for example:
@@ -95,6 +96,20 @@ therefore be rebuilt with the selected NixOS kernel.
 If NixOS is configured to enforce signed kernel modules under Secure Boot,
 the resulting module must be signed by a key trusted by that NixOS boot
 configuration. The Debian DKMS/MOK setup is not reused by the Nix derivation.
+
+### Check the NixOS build without installing
+
+From the repository root on x86_64 Linux with Nix installed, run:
+
+```bash
+nix-build -I nixpkgs=channel:nixos-26.11 ./check.nix --no-out-link
+```
+
+This evaluates the enabled NixOS module, checks the boot module list, and
+uses `modinfo` to verify that the driver in the assembled module tree matches
+the channel's default kernel. It also checks that `modules_install` produced
+a nonempty `asus_kbd_backlight.ko.cer` and that NixOS included that certificate
+in `modules.cer`. The check does not load the driver or test the hardware.
 
 ## Verify
 
